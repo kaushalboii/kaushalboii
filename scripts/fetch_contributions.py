@@ -9,43 +9,92 @@ No token, no auth, no GraphQL -- just the public HTML GitHub already serves.
 Run daily by .github/workflows/update-profile-art.yml.
 """
 import datetime
+from html.parser import HTMLParser
 import json
 import os
 import re
 import sys
 
 import requests
-from bs4 import BeautifulSoup
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None
 
 USERNAME = os.environ.get("GH_PROFILE_USER", "kaushalboii")
 URL = f"https://github.com/users/{USERNAME}/contributions"
 OUT_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "contributions.json")
 
 
+class _ContribHTMLParser(HTMLParser):
+    """Stdlib fallback parser when BeautifulSoup is not installed."""
+
+    def __init__(self):
+        super().__init__()
+        self.cells = []
+        self.tips = {}
+        self._current_tip_for = None
+        self._tip_chunks = []
+
+    def handle_starttag(self, tag, attrs):
+        attr_map = dict(attrs)
+        if tag == "td" and "ContributionCalendar-day" in (attr_map.get("class") or ""):
+            self.cells.append(attr_map)
+        elif tag == "tool-tip" and attr_map.get("for"):
+            self._current_tip_for = attr_map["for"]
+            self._tip_chunks = []
+
+    def handle_data(self, data):
+        if self._current_tip_for is not None:
+            self._tip_chunks.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "tool-tip" and self._current_tip_for is not None:
+            self.tips[self._current_tip_for] = "".join(self._tip_chunks).strip()
+            self._current_tip_for = None
+            self._tip_chunks = []
+
+
+def _parse_count(text):
+    if re.search(r"no contributions", text, re.I):
+        return 0
+    m = re.match(r"([\d,]+)", text)
+    return int(m.group(1).replace(",", "")) if m else 0
+
+
 def fetch_days():
     resp = requests.get(URL, headers={"User-Agent": "profile-readme-bot/1.0"}, timeout=30)
     resp.raise_for_status()
-    soup = BeautifulSoup(resp.text, "html.parser")
-
-    cells = soup.select("td.ContributionCalendar-day")
-    if not cells:
-        print("no calendar cells found -- github markup may have changed", file=sys.stderr)
-        sys.exit(1)
 
     days = []
-    for td in cells:
-        date = td.get("data-date")
-        if not date:
-            continue
-        td_id = td.get("id")
-        tooltip_el = soup.find("tool-tip", attrs={"for": td_id}) if td_id else None
-        text = tooltip_el.get_text(strip=True) if tooltip_el else ""
-        if re.search(r"no contributions", text, re.I):
-            count = 0
-        else:
-            m = re.match(r"(\d+)", text)
-            count = int(m.group(1)) if m else 0
-        days.append({"date": date, "count": count, "level": int(td.get("data-level") or 0)})
+    if BeautifulSoup is not None:
+        soup = BeautifulSoup(resp.text, "html.parser")
+        cells = soup.select("td.ContributionCalendar-day")
+        if not cells:
+            print("no calendar cells found -- github markup may have changed", file=sys.stderr)
+            sys.exit(1)
+
+        for td in cells:
+            date = td.get("data-date")
+            if not date:
+                continue
+            td_id = td.get("id")
+            tooltip_el = soup.find("tool-tip", attrs={"for": td_id}) if td_id else None
+            text = tooltip_el.get_text(strip=True) if tooltip_el else ""
+            days.append({"date": date, "count": _parse_count(text), "level": int(td.get("data-level") or 0)})
+    else:
+        parser = _ContribHTMLParser()
+        parser.feed(resp.text)
+        if not parser.cells:
+            print("no calendar cells found -- github markup may have changed", file=sys.stderr)
+            sys.exit(1)
+
+        for td in parser.cells:
+            date = td.get("data-date")
+            if not date:
+                continue
+            text = parser.tips.get(td.get("id"), "")
+            days.append({"date": date, "count": _parse_count(text), "level": int(td.get("data-level") or 0)})
 
     days.sort(key=lambda d: d["date"])
     return days
@@ -99,7 +148,7 @@ def build_data(days):
 
     return {
         "username": USERNAME,
-        "generated_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "range": {"start": days[0]["date"], "end": days[-1]["date"]},
         "total_contributions": total,
         "active_days": active_days,

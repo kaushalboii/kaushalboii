@@ -103,6 +103,10 @@ def build_ascii_svg(rows_txt, theme="dark"):
         f'font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">',
         '<style>',
         f':root {{ color-scheme: {scheme}; }}',
+        '@media (prefers-reduced-motion: reduce) {',
+        f'  .ascii-clip-rect {{ width: {ART_W}px !important; }}',
+        '  .ascii-cursor { display: none !important; }',
+        '}',
     ]
 
     if not is_light:
@@ -157,7 +161,7 @@ def build_ascii_svg(rows_txt, theme="dark"):
             continue
 
         parts.append(
-            f'<clipPath id="r{ry}"><rect x="{PAD}" y="{row_y:.1f}" height="{CELL_H}" width="0">'
+            f'<clipPath id="r{ry}"><rect class="ascii-clip-rect" x="{PAD}" y="{row_y:.1f}" height="{CELL_H}" width="0">'
             f'<animate attributeName="width" from="0" to="{ART_W}" begin="{delay:.3f}s" '
             f'dur="{ROW_DUR:.2f}s" fill="freeze"/></rect></clipPath>'
         )

@@ -77,17 +77,15 @@ def build_dev_system_svg(theme="dark"):
         f'  :root {{ color-scheme: {scheme}; }}',
         '  .fade-in { opacity: 0; animation: fadeIn 0.5s ease-out both; }',
         '  .pulse-fast { animation: pulse 1.8s ease-in-out infinite; }',
-        '  .pulse-glow { animation: pulseGlow 2.2s ease-in-out infinite; }',
         '  .cursor { animation: blink 1s step-start infinite; }',
         '  .bar-grow { transform-box: fill-box; transform-origin: left; animation: barGrow 1.2s cubic-bezier(0.16, 1, 0.3, 1) both; }',
         '  @keyframes fadeIn { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }',
         '  @keyframes pulse { 0%, 100% { opacity: 0.95; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.92); } }',
-        '  @keyframes pulseGlow { 0% { r: 3.5px; opacity: 0.9; } 50% { r: 8px; opacity: 0; } 100% { r: 3.5px; opacity: 0.9; } }',
         '  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }',
         '  @keyframes barGrow { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }',
         '  @media (prefers-reduced-motion: reduce) {',
         '    .fade-in, .bar-grow { opacity: 1 !important; transform: none !important; animation: none !important; }',
-        '    .pulse-fast, .pulse-glow, .cursor { animation: none !important; }',
+        '    .pulse-fast, .cursor { animation: none !important; }',
         '  }',
     ]
 
@@ -157,7 +155,10 @@ def build_dev_system_svg(theme="dark"):
     parts.append(
         f'<g transform="translate({W - 145}, {TITLEBAR_H/2})">'
         f'  <circle class="dot-fill" cx="0" cy="0" r="3.5" fill="{green_col}"/>'
-        f'  <circle class="ring-stroke pulse-glow" cx="0" cy="0" r="3.5" fill="none" stroke="{green_col}" stroke-width="1.5"/>'
+        f'  <circle class="ring-stroke" cx="0" cy="0" r="3.5" fill="none" stroke="{green_col}" stroke-width="1.5">'
+        f'    <animate attributeName="r" values="3.5;8;3.5" dur="2.2s" repeatCount="indefinite"/>'
+        f'    <animate attributeName="opacity" values="0.9;0;0.9" dur="2.2s" repeatCount="indefinite"/>'
+        f'  </circle>'
         f'  <text class="txt-green" x="12" y="3.5" fill="{green_col}" font-size="11" font-weight="700" letter-spacing="1">SYSTEM ONLINE</text>'
         f'</g>'
     )
@@ -172,7 +173,7 @@ def build_dev_system_svg(theme="dark"):
     # ==================== LEFT COLUMN: CORE IDENTITY & STACK ====================
     left_x = 22
     left_y = 48
-    left_w = 428
+    left_w = 416
     left_h = H - left_y - 20
 
     parts.append(f'<g class="fade-in" style="animation-delay: 0.1s">')
@@ -240,7 +241,7 @@ def build_dev_system_svg(theme="dark"):
     for j, (title, desc) in enumerate(caps):
         cy = cap_y + 30 + j * 26
         parts.append(f'  <text class="txt-primary" x="{left_x + 22}" y="{cy}" fill="{text_col}" font-size="11" font-weight="600">{title}</text>')
-        parts.append(f'  <text class="txt-muted" x="{left_x + 180}" y="{cy}" fill="{muted_col}" font-size="11">{desc}</text>')
+        parts.append(f'  <text class="txt-muted" x="{left_x + 174}" y="{cy}" fill="{muted_col}" font-size="11">{desc}</text>')
 
     parts.append('</g>')
 
@@ -277,7 +278,7 @@ def build_dev_system_svg(theme="dark"):
     parts.append(f'  <line class="frame-stroke" x1="{right_x + 18}" y1="{rt_y + 134}" x2="{right_x + right_w - 18}" y2="{rt_y + 134}" stroke="{frame_col}"/>')
     parts.append(f'  <text class="txt-green" x="{right_x + 18}" y="{rt_y + 156}" fill="{green_col}" font-size="12">✔ Production Releases: SUCCESSFUL</text>')
     parts.append(f'  <text class="txt-muted" x="{right_x + right_w - 18}" y="{rt_y + 156}" fill="{muted_col}" font-size="11" text-anchor="end">Reliability: HIGH</text>')
-    parts.append(f'  <text class="txt-muted" x="{right_x + 18}" y="{rt_y + 178}" fill="{muted_col}" font-size="11">✔ Automated Pipelines: HEALTHY · Clean Code Standards</text>')
+    parts.append(f'  <text class="txt-muted" x="{right_x + 18}" y="{rt_y + 178}" fill="{muted_col}" font-size="10.5">✔ Automated Pipelines: HEALTHY · Clean Code Standards</text>')
     parts.append('</g>')
 
     # ==================== RIGHT MIDDLE: CURRENT RUNTIME PROCESS ====================
@@ -307,7 +308,7 @@ def build_dev_system_svg(theme="dark"):
         "&gt; Running live previews &amp; testing reactive data flows...",
     ]
     for k, l in enumerate(logs):
-        parts.append(f'  <text class="txt-muted" x="{right_x + 18}" y="{sb_y + 44 + k * 18}" fill="{muted_col}" font-size="11">{l}</text>')
+        parts.append(f'  <text class="txt-muted" x="{right_x + 18}" y="{sb_y + 44 + k * 18}" fill="{muted_col}" font-size="10.2">{l}</text>')
 
     parts.append('</g>')
 
@@ -319,8 +320,8 @@ def build_dev_system_svg(theme="dark"):
     parts.append(f'  <rect class="card-box" x="{right_x}" y="{rq_y}" width="{right_w}" height="{rq_h}" rx="8" '
                  f'fill="{card_bg}" stroke="{frame_col}"/>')
     parts.append(f'  <text class="txt-cyan" x="{right_x + 16}" y="{rq_y + 22}" fill="{cyan_col}" font-size="11" font-weight="700" letter-spacing="1">⚡ SIGNAL OUTPUT</text>')
-    parts.append(f'  <text class="txt-primary" x="{right_x + 16}" y="{rq_y + 44}" fill="{text_col}" font-size="12" font-style="italic">"Consistency builds systems. Systems build impact."</text>')
-    parts.append(f'  <rect class="cursor cursor-elem" x="{right_x + right_w - 24}" y="{rq_y + 33}" width="7" height="13" fill="{cursor_col}"/>')
+    parts.append(f'  <text class="txt-primary" x="{right_x + 16}" y="{rq_y + 44}" fill="{text_col}" font-size="11" font-style="italic">"Consistency builds systems. Systems build impact."</text>')
+    parts.append(f'  <rect class="cursor cursor-elem" x="{right_x + right_w - 22}" y="{rq_y + 33}" width="7" height="13" fill="{cursor_col}"/>')
     parts.append('</g>')
 
     parts.append('</svg>')

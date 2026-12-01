@@ -111,7 +111,7 @@ def build_stats_svg(data, theme="dark"):
         '@keyframes eq2{0%,100%{height:16px;y:2px}50%{height:6px;y:12px}}',
         '@keyframes eq3{0%,100%{height:8px;y:10px}50%{height:20px;y:-2px}}',
         '@keyframes eq4{0%,100%{height:19px;y:-1px}50%{height:7px;y:11px}}',
-        '@media (prefers-reduced-motion: reduce){.t,.b{opacity:1!important;transform:none!important;animation:none!important}}',
+        '@media (prefers-reduced-motion: reduce){.t,.b,.final-num{opacity:1!important;transform:none!important;animation:none!important}}',
     ]
 
     # If building the dark version, add CSS rules that dynamically adapt to light mode in browser
@@ -201,8 +201,9 @@ def build_stats_svg(data, theme="dark"):
             anim = f'<set attributeName="opacity" to="1" begin="{t_on:.3f}s"/>'
             if k < FRAMES:
                 anim += f'<set attributeName="opacity" to="0" begin="{t_off:.3f}s"/>'
+            cls_num = f"{accent_cls} final-num" if k == FRAMES else accent_cls
             parts.append(
-                f'<text class="{accent_cls}" x="{x+24:.1f}" y="{num_y}" opacity="0" font-size="54" font-weight="700" fill="{accent_color}">'
+                f'<text class="{cls_num}" x="{x+24:.1f}" y="{num_y}" opacity="0" font-size="54" font-weight="700" fill="{accent_color}">'
                 f'{fmt(v, value)}<tspan class="txt-muted" font-size="24" font-weight="400" fill="{muted_col}">{suffix}</tspan>'
                 f'{anim}</text>'
             )
@@ -232,7 +233,7 @@ def build_stats_svg(data, theme="dark"):
                  f'</g>')
     parts.append('</g>')
 
-    plot_top = CHART_TOP + 64
+    plot_top = CHART_TOP + 72
     plot_bot = CHART_TOP + chart_h - 40
     plot_l, plot_r = chart_x + 24, chart_x + chart_w - 24
     slot = (plot_r - plot_l) / len(monthly)
